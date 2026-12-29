@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fillers, lowIn, scale, total, type Food } from './nutrients.ts';
+import { overLimit } from './supplements.ts';
 import { describe } from './describe.ts';
 import { index, search } from './search.ts';
 
@@ -61,4 +62,11 @@ test('plain words point at real foods', () => {
     const top = search(rows, w, 1)[0]?.name;
     assert.ok(top && /^(Boiled rice|White bread|Washed moong|Plain omel|Green chutney|Milk tea|Filter|Toned|Boiled egg|Potato curry|Plain|Chicken curry|Mutton korma|Fish curry|Vegetable|Cooking oil|Okra|Mango pickle)/.test(top), `${w} -> ${top}`);
   }
+});
+
+test('supplement warnings count food and pills together', () => {
+  assert.deepEqual(overLimit({ iron: 20 }, { iron: 30 }).map((o) => o.key), ['iron']);
+  assert.equal(overLimit({ iron: 60 }, {}).length, 0);
+  assert.equal(overLimit({ magnesium: 500 }, { magnesium: 200 }).length, 0);
+  assert.equal(overLimit({}, { vitd: 1500 })[0].max, 100);
 });

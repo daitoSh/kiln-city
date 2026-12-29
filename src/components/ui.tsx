@@ -11,7 +11,7 @@ import { C, F } from '@/lib/theme';
 const ICONS: Record<string, string> = {
   city: 'M3 21V9h6v12M9 21V3h7v18M16 21v-9h5v9M2 21h20', food: 'M3 11h18a9 9 0 0 1-18 0zM8 7V3M12 7V3M16 7V3', nutrients: 'M5 21V11M12 21V3M19 21v-7', goals: 'M5 22V3h14l-4 5 4 5H5',
   camera: 'M3 7h4l2-3h6l2 3h4v13H3z', search: 'M16 16l5 5', back: 'M14 5l-7 7 7 7', close: 'M5 5l14 14M19 5L5 19', plus: 'M12 4v16M4 12h16', next: 'M10 5l7 7-7 7', check: 'M4 12l6 6L20 6',
-  barcode: 'M4 5v14M8 5v14M11 5v14M15 5v14M18 5v14M20 5v14', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', write: 'M4 20h4L20 8l-4-4L4 16z', gear: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3', people: 'M3 20v-3a5 5 0 0 1 10 0v3M14 20v-3a5 5 0 0 1 7-4', trophy: 'M7 4h10v6a5 5 0 0 1-10 0zM12 15v5M8 20h8M7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4',
+  barcode: 'M4 5v14M8 5v14M11 5v14M15 5v14M18 5v14M20 5v14', water: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z', pill: 'M9 4a5 5 0 0 1 7 7l-5 5a5 5 0 0 1-7-7zM7 7l6 6', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', write: 'M4 20h4L20 8l-4-4L4 16z', gear: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3', people: 'M3 20v-3a5 5 0 0 1 10 0v3M14 20v-3a5 5 0 0 1 7-4', trophy: 'M7 4h10v6a5 5 0 0 1-10 0zM12 15v5M8 20h8M7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4',
 };
 export function Icon({ name, size = 22, color = C.ink }: { name: string; size?: number; color?: string }) {
   return (

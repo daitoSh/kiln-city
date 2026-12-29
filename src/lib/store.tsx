@@ -11,12 +11,14 @@ export type Meal = 'breakfast' | 'lunch' | 'snack' | 'dinner';
 export type Log = { id: string; day: string; meal: Meal; food_id: string | null; name: string; grams: number; n: Nutrients; kcal: number; protein: number; late: boolean };
 export type Profile = {
   id: string; name: string; sex: 'm' | 'f'; birth: string; height_cm: number; weight_kg: number; activity: number; goal: 'lose' | 'maintain' | 'gain';
-  target_kg: number | null; target_date: string | null; diet: 0 | 1 | 2; tz: string; game_on: boolean; sound_on: boolean; board_on: boolean; theme: string; gear: string | null; code: string;
+  target_kg: number | null; target_date: string | null; diet: 0 | 1 | 2; tz: string; game_on: boolean; sound_on: boolean; board_on: boolean; theme: string; gear: string | null; water_goal: number | null; code: string;
 };
+export type Supplement = { id: string; name: string; dose: string; n: Nutrients; taken: boolean; active: boolean };
 export type District = { id: string; name: string; cost: number; chapter: string; story: string | null; restored: boolean; unlock_kind: 'theme' | 'gear'; unlock_id: string; unlock_name: string };
 export type Reveal = { id: string; title: string; how: string; rarity: string; seq: number };
 export type Home = {
   today: string; day: string; profile: Profile; targets: Targets; logs: Log[]; workouts: { id: string; kind: string; minutes: number }[];
+  water: number; supplements: Supplement[];
   level: { level: number; into: number; need: number; total: number }; sparks: number; streak: number; logged_days: number; check_in: boolean; calorie_xp_yesterday: boolean;
   quests: { id: string; title: string; metric: string; progress: number; goal: number; done: boolean }[];
   boss: { name: string; intro: string; hp: number; damage: number; beaten: boolean } | null;
@@ -29,7 +31,7 @@ type Store = {
   mine: Food[]; recent: { food_id: string; grams: number }[]; rows: ReturnType<typeof rowsWith>;
   act: <T>(fn: () => PromiseLike<{ data?: T; error: { message: string } | null }>, opts?: { quiet?: boolean }) => Promise<{ ok: boolean; data?: T }>;
   reload: () => Promise<void>; toast: Toast | null; say: (text: string, kind?: Toast['kind']) => void; clearToast: () => void;
-  sum: Nutrients; partial: ReturnType<typeof total>['partial']; pal: Palette; game: boolean;
+  sum: Nutrients; eaten: Nutrients; pills: Nutrients; partial: ReturnType<typeof total>['partial']; pal: Palette; game: boolean;
 };
 const Ctx = createContext<Store | null>(null);
 export const useStore = () => use(Ctx)!;
@@ -136,11 +138,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await Promise.all([load(true), loadFoods()]);
   }, [load, loadFoods]);
   const rows = useMemo(() => rowsWith(mine), [mine]);
-  const { sum, partial } = useMemo(() => total((home?.logs ?? []).map((l) => l.n)), [home]);
+  const { eaten, pills, sum, partial } = useMemo(() => {
+    const food = total((home?.logs ?? []).map((l) => l.n));
+    const extra = total((home?.supplements ?? []).filter((s) => s.taken).map((s) => s.n)).sum;
+    const both = { ...food.sum };
+    for (const [k, v] of Object.entries(extra)) both[k as keyof Nutrients] = (both[k as keyof Nutrients] ?? 0) + v!;
+    return { eaten: food.sum, pills: extra, sum: both, partial: food.partial };
+  }, [home]);
   const pal = PALETTES[home?.profile.theme ?? 'alert'] ?? PALETTES.alert;
 
   return (
-    <Ctx value={{ session, ready, home, day, setDay, offline, mine, recent, rows, act, reload, toast, say, clearToast, sum, partial, pal, game: home?.profile.game_on ?? true }}>
+    <Ctx value={{ session, ready, home, day, setDay, offline, mine, recent, rows, act, reload, toast, say, clearToast, sum, eaten, pills, partial, pal, game: home?.profile.game_on ?? true }}>
       {children}
     </Ctx>
   );

@@ -8,10 +8,11 @@ import { Skyline } from '@/components/skyline';
 import { Bar, Button, Icon, join, Row, T } from '@/components/ui';
 import { fmt, INFO, lowIn, type Key } from '@/lib/nutrients';
 import { mealNow, MEALS, useStore } from '@/lib/store';
+import { supabase } from '@/lib/supabase';
 import { C } from '@/lib/theme';
 
 export default function City() {
-  const { home, pal, game, sum, partial, reload, day, setDay } = useStore();
+  const { home, pal, act, game, sum, partial, reload, day, setDay } = useStore();
   const ins = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
   const [hideCheck, setHideCheck] = useState(false);
@@ -70,6 +71,20 @@ export default function City() {
               <T style={{ flex: 1 }}>{low.length ? <><T v="bold">Running low: </T>{join(low)}</> : <><T v="bold">Well balanced </T>so far today</>}</T><Icon name="next" color={C.soft} />
             </Row>}
 
+        <View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderColor: C.line, paddingVertical: 10 }}>
+            <Row label="Water" onPress={() => router.push('/water')} style={{ flex: 1, borderTopWidth: 0, minHeight: 48, paddingVertical: 0 }}>
+              <Icon name="water" color={pal.accent} />
+              <View style={{ flex: 1, gap: 6 }}><T v="mid">{fmt(home.water)} of {fmt(need.water)} ml</T><Bar value={home.water / (need.water || 1)} height={6} label="Water" /></View>
+            </Row>
+            {[250, 500].map((ml) => <Button key={ml} kind="line" title={`+${ml}`} label={`Add ${ml} ml of water`} style={{ minHeight: 48, paddingHorizontal: 12 }} onPress={() => act(() => supabase.rpc('add_water', { d: home.day, amount: ml }), { quiet: true })} />)}
+          </View>
+          <Row onPress={() => router.push('/supplements')}>
+            <Icon name="pill" color={pal.accent} /><T v="mid" style={{ flex: 1 }}>Supplements</T>
+            <T color={C.soft}>{home.supplements.length ? `${home.supplements.filter((s) => s.taken).length} of ${home.supplements.length} taken` : 'Add yours'}</T><Icon name="next" color={C.soft} />
+          </Row>
+        </View>
+
         {game && <>
           <View>
             <T v="title" style={{ fontSize: 24, lineHeight: 34 }}>Today’s jobs</T>
@@ -77,7 +92,7 @@ export default function City() {
               <Row key={q.id}>
                 <T v="mid" style={{ flex: 1 }}>{q.title}</T>
                 {q.done ? <><T v="mid" color={pal.accent}>Done</T><Icon name="check" size={18} color={pal.accent} /></>
-                  : <T color={C.soft}>{fmt(q.progress)} of {fmt(q.goal)}{q.metric in INFO ? ` ${INFO[q.metric as Key].unit}` : ''}</T>}
+                  : <T color={C.soft}>{fmt(q.progress)} of {fmt(q.goal)}{q.metric in INFO ? ` ${INFO[q.metric as Key].unit}` : q.metric === 'water' ? ' ml' : ''}</T>}
               </Row>
             ))}
           </View>

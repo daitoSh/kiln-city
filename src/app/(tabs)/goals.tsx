@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DayBars, WeightLine } from '@/components/charts';
+import { Consistency } from '@/components/consistency';
 import { Button, Icon, Row, T } from '@/components/ui';
 import { fmt } from '@/lib/nutrients';
 import { niceDate, useStore } from '@/lib/store';
@@ -36,7 +37,9 @@ export default function Goals() {
         <Row><T style={{ flex: 1 }}>Carbs</T><T v="bold">{fmt(t.need.carbs)} g</T></Row>
         <Row><T style={{ flex: 1 }}>Fat</T><T v="bold">{fmt(t.need.fat)} g</T></Row>
         <Row><T style={{ flex: 1 }}>Fibre</T><T v="bold">{fmt(t.need.fibre)} g</T></Row>
+        <Row><T style={{ flex: 1 }}>Water</T><T v="bold">{fmt(t.need.water)} ml</T></Row>
       </View>
+      <View style={{ gap: 10 }}><T v="title" style={{ fontSize: 22, lineHeight: 32 }}>Consistency</T><Consistency /></View>
       {game && <View style={{ backgroundColor: C.raised, borderRadius: 6, padding: 16, gap: 6 }}>
         <T v="bold">{t.measured ? 'Measured from your own data' : 'Getting more precise'}</T>
         <T color={C.soft}>{t.measured

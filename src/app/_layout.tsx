@@ -45,7 +45,7 @@ function Nav() {
         <Stack.Protected guard={!!session && !home}><Stack.Screen name="setup" /></Stack.Protected>
         <Stack.Protected guard={!!session && !!home}>
           <Stack.Screen name="(tabs)" />
-          {['add', 'food/[id]', 'snap', 'barcode', 'custom', 'recipe', 'workout', 'weight', 'districts', 'awards', 'friends', 'settings', 'profile'].map((n) => <Stack.Screen key={n} name={n} options={modal} />)}
+          {['add', 'food/[id]', 'snap', 'barcode', 'custom', 'recipe', 'workout', 'weight', 'water', 'supplements', 'districts', 'awards', 'friends', 'settings', 'profile'].map((n) => <Stack.Screen key={n} name={n} options={modal} />)}
         </Stack.Protected>
       </Stack>
       <ToastHost />

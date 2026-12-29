@@ -140,6 +140,33 @@ select lives_ok($$select public.save_recipe('Dal rice', '[{"food_id":"U432","gra
 select is((select round((n->>'carbs')::numeric) from public.foods where name = 'Dal rice'), (select round((150 * (select (n->>'carbs')::numeric from public.foods where id = 'U432') + 50 * (select (n->>'carbs')::numeric from public.foods where id = 'U017')) / 400)), 'recipe nutrients add up');
 select is((select unit_g from public.foods where name = 'Dal rice'), 200.0, 'serving is cooked weight over servings');
 
+select is(public.add_water((public.home()->>'today')::date, 500), 500, 'water adds up');
+select is(public.add_water((public.home()->>'today')::date, 250), 750, 'and keeps adding');
+select is(public.add_water((public.home()->>'today')::date, -2000), 0, 'undo never goes below zero');
+select is((public.home()->'targets'->'need'->>'water')::int, 1650, 'water goal is 30 ml per kg');
+select throws_like($$select public.add_water((public.home()->>'today')::date, 5000)$$, '%2,000 ml%', 'huge single drinks refused');
+select throws_like($$select public.add_water((public.home()->>'today')::date + 1, 250)$$, '%not happened%', 'no water tomorrow');
+insert into public.supplements (name, dose, n) values ('Creatine', '3 g', '{}'), ('Vitamin D', '1000 IU', '{"vitd": 25}');
+select throws_like($$insert into public.supplements (name, n) values ('Bad', '{"protein": 50}')$$, '%label%', 'supplements cannot carry protein');
+select public.take_supplement(id, (public.home()->>'today')::date, true) from public.supplements;
+select public.take_supplement(id, (public.home()->>'today')::date, true) from public.supplements;
+select is((select count(*) from jsonb_array_elements(public.home()->'supplements') x where (x->>'taken')::boolean), 2::bigint, 'supplements tick once');
+select public.take_supplement(id, (public.home()->>'today')::date, false) from public.supplements where name = 'Creatine';
+select is((select count(*) from jsonb_array_elements(public.home()->'supplements') x where (x->>'taken')::boolean), 1::bigint, 'and untick');
+select throws_ok($$select * from public.water$$, '42501', null, 'water table is not readable directly');
+select is(jsonb_typeof(public.consistency()), 'array', 'consistency chart loads');
+reset role;
+select pg_temp.past(pg_temp.b(), game.today(pg_temp.b()) - 1, 'U420', 300);
+insert into public.user_quests (user_id, day, quest_id) values (pg_temp.b(), game.today(pg_temp.b()), 'water') on conflict do nothing;
+set local role authenticated;
+select public.add_water((public.home()->>'today')::date, 2000);
+select public.add_water((public.home()->>'today')::date, 2000);
+reset role;
+select is((select progress from public.user_quests where user_id = pg_temp.b() and quest_id = 'water' and day = game.today(pg_temp.b())), 1650::numeric, 'water past the goal earns nothing extra');
+select is((select count(*) from public.xp_events where user_id = pg_temp.b() and ref like '%:water'), 1::bigint, 'water quest pays once');
+set local role authenticated;
+select ok(exists (select 1 from jsonb_array_elements(public.consistency()) x where (x->>'level')::int = 1), 'a one-meal day is level 1');
+
 select is(public.add_friend((select code from public.profiles)::text || ''), null, 'unreachable') where false;
 select throws_like($$select public.add_friend((select code from public.profiles))$$, '%your own code%', 'cannot befriend yourself');
 select is(jsonb_typeof(public.friend_board()->'board'), 'null', 'leaderboard is off by default');

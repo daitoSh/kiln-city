@@ -9,7 +9,7 @@ export type Targets = {
   bmi: number;
   eta: string | null;
   notes: string[];
-  need: Nutrients;
+  need: Nutrients & { water?: number };
   limit: Nutrients;
 };
 export type Food = {
