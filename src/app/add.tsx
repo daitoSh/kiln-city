@@ -53,7 +53,7 @@ export default function Add() {
             {game && <T v="mid">{fmt((f.n.kcal! * f.g) / 100)}</T>}<Icon name="next" size={18} color={C.soft} />
           </Row>
         )}
-        ListEmptyComponent={combo ? null : <View style={{ paddingVertical: 20, gap: 6 }}><T v="bold">No match for “{q.trim()}”</T><T color={C.soft}>Try another spelling, describe it in Photo, or add it yourself.</T></View>}
+        ListEmptyComponent={combo ? undefined : <View style={{ paddingVertical: 20, gap: 6 }}><T v="bold">No match for “{q.trim()}”</T><T color={C.soft}>Try another spelling, describe it in Photo, or add it yourself.</T></View>}
         ListFooterComponent={<View style={{ paddingTop: 18, gap: 10 }}><Button kind="line" icon="write" title="Build a recipe" onPress={() => router.push('/recipe')} /><Button kind="quiet" title="Enter a food by hand" onPress={() => router.push({ pathname: '/custom', params: { meal, name: q.trim() } })} /></View>} />
     </Sheet>
   );

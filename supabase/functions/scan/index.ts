@@ -2,7 +2,8 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 const DAILY_LIMIT = 15;
-const ATTEMPTS = [["gemini-3.5-flash-lite", 0], ["gemini-helium", 4000], ["gemini-3.5-flash-lite", 8000]] as const;
+const ATTEMPTS = [["gemini-3.5-flash-lite", 0], ["gemini-helium", 4000], ["gemini-3.5-flash-lite", 8000], ["gemini-3.5-flash-lite", 12000], ["gemini-3.5-flash-lite", 16000]] as const;
+const PAUSE = 1500;
 const GIVE_UP = 25_000;
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -98,7 +99,7 @@ async function ask(system: string, image: string, text: string) {
       if (signal.aborted) throw new Error("busy");
       return await call(model, payload, signal);
     })();
-    failed = run.then(() => new Promise<void>(() => {}), () => {});
+    failed = run.then(() => new Promise<void>(() => {}), () => new Promise<void>((r) => setTimeout(r, PAUSE)));
     return run;
   });
   try {
