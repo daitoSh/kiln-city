@@ -13,6 +13,12 @@ export const norm = (s: string): string =>
 
 const COMMON = new Set(['Chapati/Roti', 'Boiled rice', 'Curd', 'Paneer', 'Toned milk', 'Full cream milk', 'Boiled egg', 'Milk tea with sugar', 'Washed moong dal', 'Potato samosa', 'Idli', 'Plain dosa',
   'Masala dosa', 'Poha', 'Banana', 'Apple', 'Potato parantha/paratha', 'Plain parantha/paratha', 'Spinach paneer', 'Chicken curry', 'Chicken biryani', 'Kidney bean curry', 'Sambar', 'Naan', 'Poori', 'Semolina upma', 'Dal makhani', 'Butter chicken']);
+const PLAIN: Record<string, string> = Object.fromEntries(Object.entries({
+  'Boiled rice': 'rice, chawal, white rice', 'White bread': 'bread', 'Washed moong dal': 'dal, daal, yellow dal', 'Plain omelette/omlet': 'omelette, omelet, omlet, egg omelette', 'Green chutney': 'chutney, hari chutney',
+  'Milk tea with sugar': 'tea, chai', 'Filter coffee': 'coffee', 'Toned milk': 'milk, doodh', 'Boiled egg': 'egg, eggs, anda', 'Potato curry': 'aloo sabzi, aloo ki sabzi, aloo', 'Plain parantha/paratha': 'paratha, parantha, parathas',
+  'Chicken curry': 'chicken', 'Mutton korma': 'mutton', 'Fish curry': 'fish', 'Plain dosa': 'dosa', 'Potato samosa': 'samosa, samosas', 'Chapati/Roti': 'roti, rotis, chapati, chapatis, phulka', 'Poori': 'puri, poori, puris', 'Vegetable biryani/biriyani': 'biryani',
+  'Cooking oil': 'oil', 'Vegetable chowmein': 'noodles, chowmein', 'Curd': 'curd, dahi, yogurt', 'Okra/Lady\'s fingers fry': 'bhindi, okra', 'Plain khitchdi': 'khichdi, khichri', 'Mango pickle': 'pickle, achar', 'Cucumber': 'kheera',
+}).flatMap(([food, words]) => words.split(', ').map((w) => [w, food])));
 type Row = { food: Food; name: string; words: string[]; all: string };
 export const index = (foods: Food[]): Row[] =>
   foods.map((food) => {
@@ -25,6 +31,7 @@ export function search(rows: Row[], query: string, limit = 40): Food[] {
   const terms = query.toLowerCase().split(/[^a-z0-9]+/i).filter(Boolean).map((t) => ({ a: norm(t), b: WORDS[t] ? norm(WORDS[t]) : '' }));
   if (!terms.length) return [];
   const whole = norm(query);
+  const plain = PLAIN[query.trim().toLowerCase()];
   const out: { food: Food; s: number }[] = [];
   for (const r of rows) {
     let s = 0;
@@ -34,12 +41,13 @@ export function search(rows: Row[], query: string, limit = 40): Food[] {
       if (!v) { s = 0; break; }
       s += v;
     }
-    if (!s) continue;
+    if (!s && r.food.name !== plain) continue;
     if (r.name === whole) s += 20;
     else if (r.name.startsWith(whole)) s += 6;
     if (/^[UM]/.test(r.food.id)) s += 3;
     if (COMMON.has(r.food.name)) s += 6;
     if (r.food.src === 'My recipe' || r.food.src === 'My food') s += 5;
+    if (r.food.name === plain) s += 40;
     out.push({ food: r.food, s: s - r.words.length * 0.15 });
   }
   return out.sort((x, y) => y.s - x.s).slice(0, limit).map((x) => x.food);

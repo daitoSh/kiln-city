@@ -2,7 +2,8 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 const DAILY_LIMIT = 15;
-const MODELS = ["gemini-helium", "gemini-3.5-flash-lite", "gemini-helium", "gemini-3.5-flash-lite"];
+const ATTEMPTS = [["gemini-3.5-flash-lite", 0], ["gemini-helium", 4000], ["gemini-3.5-flash-lite", 8000]] as const;
+const GIVE_UP = 25_000;
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -58,45 +59,56 @@ async function loadFoods() {
   return foodList;
 }
 
+async function call(model: string, payload: object, signal: AbortSignal) {
+  const t = Date.now();
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": Deno.env.get("GEMINI_API_KEY")!, "Api-Revision": "2026-05-20" },
+    body: JSON.stringify({ model, store: false, generation_config: { thinking_level: "low" }, ...payload }),
+    signal,
+  });
+  if (!r.ok) {
+    console.warn("gemini", model, r.status, Date.now() - t, (await r.text()).slice(0, 300));
+    throw new Error(r.status === 429 ? "limited" : "busy");
+  }
+  const body = await r.json();
+  const answer = (body.steps ?? []).filter((s: { type: string }) => s.type === "model_output")
+    .flatMap((s: { content?: { type: string; text?: string }[] }) => s.content ?? []).filter((c: { type: string }) => c.type === "text")
+    .map((c: { text?: string }) => c.text ?? "").join("");
+  const out = Result.parse(JSON.parse(answer));
+  console.log("scan ok", model, Date.now() - t);
+  return out;
+}
+
 async function ask(system: string, image: string, text: string) {
   const schema = z.toJSONSchema(Result);
   delete schema.$schema;
-  let limited = false;
-  for (const [i, model] of MODELS.entries()) {
-    if (i === 2) {
-      if (limited) break;
-      await new Promise((r) => setTimeout(r, 4000));
-    }
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": Deno.env.get("GEMINI_API_KEY")!, "Api-Revision": "2026-05-20" },
-      body: JSON.stringify({
-        model,
-        store: false,
-        system_instruction: system,
-        input: [...(image ? [{ type: "image", mime_type: "image/jpeg", data: image }] : []), { type: "text", text }],
-        response_format: { type: "text", mime_type: "application/json", schema },
-      }),
-      signal: AbortSignal.timeout(60_000),
-    });
-    if ([404, 429, 500, 503].includes(r.status)) {
-      limited ||= r.status === 429;
-      console.warn("gemini", model, r.status, (await r.text()).slice(0, 300));
-      continue;
-    }
-    if (!r.ok) throw new Error(`gemini ${model} ${r.status} ${(await r.text()).slice(0, 300)}`);
-    const body = await r.json();
-    const answer = (body.steps ?? []).filter((s: { type: string }) => s.type === "model_output")
-      .flatMap((s: { content?: { type: string; text?: string }[] }) => s.content ?? []).filter((c: { type: string }) => c.type === "text")
-      .map((c: { text?: string }) => c.text ?? "").join("");
-    console.log("scan ok", model);
-    try {
-      return Result.parse(JSON.parse(answer));
-    } catch {
-      return null;
-    }
+  const payload = {
+    system_instruction: system,
+    input: [...(image ? [{ type: "image", mime_type: "image/jpeg", data: image }] : []), { type: "text", text }],
+    response_format: { type: "text", mime_type: "application/json", schema },
+  };
+  const stop = new AbortController();
+  const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(GIVE_UP)]);
+  let failed = Promise.resolve();
+  const runs = ATTEMPTS.map(([model, wait]) => {
+    const before = failed;
+    const run = (async () => {
+      if (wait) await Promise.race([before, new Promise((r) => setTimeout(r, wait))]);
+      if (signal.aborted) throw new Error("busy");
+      return await call(model, payload, signal);
+    })();
+    failed = run.then(() => new Promise<void>(() => {}), () => {});
+    return run;
+  });
+  try {
+    return await Promise.any(runs);
+  } catch (e) {
+    const limited = e instanceof AggregateError && e.errors.every((x) => x?.message === "limited");
+    return limited ? "limited" as const : "busy" as const;
+  } finally {
+    stop.abort();
   }
-  return limited ? "limited" as const : "busy" as const;
 }
 
 Deno.serve(async (req) => {
@@ -124,7 +136,6 @@ Deno.serve(async (req) => {
     const out = await ask(`${RULES}\n\nFOOD LIST\n${foods.text}`, image, note ? `Note from the person: ${note}` : "Estimate this meal.");
     if (out === "limited") return reply({ error: "The free photo limit has been reached for now. Try again later, or search for the food." }, 429);
     if (out === "busy") return reply({ error: "Photo estimates are busy right now. Try again in a minute, or search for the food." }, 503);
-    if (!out) return reply({ error: "That one could not be estimated. Try another photo or search." }, 422);
     const items = out.items.slice(0, 12).map((i) => ({
       ...i,
       food_id: i.food_id && foods.ids.has(i.food_id) ? i.food_id : null,

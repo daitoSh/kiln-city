@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fillers, lowIn, scale, total, type Food } from './nutrients.ts';
+import { describe } from './describe.ts';
 import { index, search } from './search.ts';
 
 const foods: Food[] = JSON.parse(readFileSync(new URL('../../assets/foods.json', import.meta.url), 'utf8'));
@@ -39,4 +40,25 @@ test('suggestions respect diet and fill gaps', () => {
   assert.equal(s.length, 6);
   assert.ok(s.every(({ food }) => food.diet === 0));
   console.log(s.map(({ food, key }) => `${food.name} (${key})`).join(', '));
+});
+
+test('typed meals are worked out without the server', () => {
+  const say = (t: string) => describe(rows, t)?.map((p) => `${p.name} ${p.grams}`).join(' + ') ?? null;
+  assert.equal(say('roti with 2 tbps ghee'), 'Chapati/Roti 36 + Ghee 28');
+  assert.equal(say('2 rotis, a katori of dal and curd'), 'Chapati/Roti 72 + Washed moong dal 150 + Curd 150');
+  assert.equal(say('1.5 cup rice'), 'Boiled rice 225');
+  assert.equal(say('bread and butter'), 'White bread 28 + Butter 5');
+  assert.equal(say('2 egg omelette'), 'Plain omelette/omlet 140');
+  assert.equal(say('2 samosa with chutney'), 'Potato samosa 140 + Green chutney 15');
+  assert.equal(say('100g paneer'), 'Paneer 100');
+  assert.equal(say('3 idli + 1 glass chaas'), 'Idli 120 + Buttermilk 200');
+  assert.equal(say('2 boiled eggs'), 'Boiled egg 100');
+  assert.equal(say('something from my aunt zzqx'), null);
+});
+
+test('plain words point at real foods', () => {
+  for (const w of ['rice', 'bread', 'dal', 'omelette', 'chutney', 'chai', 'coffee', 'milk', 'egg', 'aloo sabzi', 'paratha', 'chicken', 'mutton', 'fish', 'dosa', 'biryani', 'oil', 'noodles', 'bhindi', 'khichdi', 'pickle']) {
+    const top = search(rows, w, 1)[0]?.name;
+    assert.ok(top && /^(Boiled rice|White bread|Washed moong|Plain omel|Green chutney|Milk tea|Filter|Toned|Boiled egg|Potato curry|Plain|Chicken curry|Mutton korma|Fish curry|Vegetable|Cooking oil|Okra|Mango pickle)/.test(top), `${w} -> ${top}`);
+  }
 });
